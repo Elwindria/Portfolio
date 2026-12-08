@@ -1,9 +1,19 @@
 <?php
 
+header('Content-Type: application/json');
+
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/php-error.log');
+
+header('Content-Type: application/json');
+
 //Import PHPMailer classes into the global namespace
 //These must be at the top of your script, not inside a function
 use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
 
 //Load Composer's autoloader
@@ -52,7 +62,7 @@ if($reponse){
         //Server settings
         $mail->SMTPDebug = 0;                                   //Enable verbose debug output
         $mail->isSMTP();                                            //Send using SMTP
-        $mail->Host       = 'smtp.gmail.com';                     //Set the SMTP server to send through
+        $mail->Host = gethostbyname('smtp.gmail.com');                    //Set the SMTP server to send through
         $mail->SMTPAuth   = true;                                   //Enable SMTP authentication
         $mail->Username   = $gmail;                               //SMTP username
         $mail->Password   = $gmail_password;                               //SMTP password
@@ -77,8 +87,15 @@ if($reponse){
         echo json_encode($reponse);
     } catch (Exception $e) {
         // echo "Message could not be sent. Mailer Error: {$mail->ErrorInfo}";
-        $reponse = false;
-        echo json_encode($reponse);
+        error_log('PHPMailer ErrorInfo: ' . $mail->ErrorInfo);
+        error_log('PHPMailer Exception: ' . $e->getMessage());
+
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'error' => $mail->ErrorInfo,
+            'exception' => $e->getMessage()
+        ]);
     }
 
 } else {
